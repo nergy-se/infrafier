@@ -104,6 +104,19 @@ func TestEditorCommandRefusesAllButTerminalVim(t *testing.T) {
 	assert.NoError(t, err)
 }
 
+// A snap's /snap/bin/nvim is a symlink to snapd, which runs the app its
+// link is named for: --version has to run the link, not its target.
+func TestIsVimRunsVersionThroughTheLink(t *testing.T) {
+	dir := t.TempDir()
+	multi := filepath.Join(dir, "multicall")
+	require.NoError(t, os.WriteFile(multi, []byte("#!/bin/sh\n"+
+		"case \"${0##*/}\" in editor) echo 'NVIM v0.12.6' ;; *) echo 'multicall 2.0' ;; esac\n"), 0o755))
+	link := filepath.Join(dir, "editor")
+	require.NoError(t, os.Symlink(multi, link))
+	assert.True(t, isVim(link))
+	assert.False(t, isVim(multi))
+}
+
 func TestGitHubRemote(t *testing.T) {
 	for in, want := range map[string][2]string{
 		"git@github.com:o/infra.git":       {"git@github.com:o/infra.git", "o/infra"},
