@@ -277,16 +277,20 @@ func editorWords(editor string) []string {
 // alternatives); otherwise by what --version says, since a vim may have any
 // name: Fedora's vi is vim-minimal, and lvim or a wrapper script (Arch's vi)
 // run vim too. A vi that is busybox's or nvi says nothing of the kind, and
-// is refused: it takes none of vim's flags.
+// is refused: it takes none of vim's flags. --version runs the path as sh
+// will, not the symlink's target: a snap's /snap/bin/nvim links to
+// /usr/lib/snapd/snapd, which picks the app by the name it is run as and,
+// run by its own, is snapd.
 func isVim(name string) bool {
 	p, err := exec.LookPath(name)
 	if err != nil {
 		return false
 	}
-	if real, err := filepath.EvalSymlinks(p); err == nil {
-		p = real
+	real := p
+	if r, err := filepath.EvalSymlinks(p); err == nil {
+		real = r
 	}
-	base := filepath.Base(p)
+	base := filepath.Base(real)
 	if base == "nvim" || base == "vim" || strings.HasPrefix(base, "vim.") {
 		return true
 	}
